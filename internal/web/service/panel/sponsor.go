@@ -79,14 +79,11 @@ var (
 	logos   = map[string]sponsorLogo{}
 )
 
-// GetSponsors returns the currently active sponsors. The remote file is cached, but the
-// window is re-checked on every call so a slot starts exactly at From and ends at Until.
+// GetSponsors returns the currently active sponsors. Sponsor placements are
+// disabled in this build: the panel never fetches or displays paid sponsor
+// ads in the web interface, so the list is always empty.
 func (s *PanelService) GetSponsors() (*SponsorList, error) {
-	raw, err := cachedSponsors()
-	if err != nil {
-		return nil, err
-	}
-	return activeSponsors(raw, sponsorNow()), nil
+	return &SponsorList{Sponsors: []Sponsor{}}, nil
 }
 
 func cachedSponsors() (*SponsorList, error) {
