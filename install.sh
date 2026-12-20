@@ -50,6 +50,15 @@ else
 fi
 export NONINTERACTIVE
 
+# Directory this script was launched from, captured before install_x-ui
+# changes into /usr/local. Local-file detection (release tarball, x-ui.sh)
+# must look next to the script as invoked, not next to the install target.
+# Empty when the script arrives via a pipe/process substitution (curl | bash).
+SCRIPT_DIR=""
+if [[ -f "${BASH_SOURCE[0]}" ]]; then
+    SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2> /dev/null && pwd)"
+fi
+
 # Simple helpers
 is_ipv4() {
     [[ "$1" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] && return 0 || return 1
@@ -1768,7 +1777,7 @@ install_x-ui() {
     # installed: place x-ui-linux-amd64.tar.gz beside install.sh and run it.
     local local_tarball="${XUI_LOCAL_TARBALL:-}"
     if [[ -z "$local_tarball" ]]; then
-        for cand in "$(dirname "$(realpath "$0")")/x-ui-linux-$(arch).tar.gz" "./x-ui-linux-$(arch).tar.gz"; do
+        for cand in "${SCRIPT_DIR}/x-ui-linux-$(arch).tar.gz" "./x-ui-linux-$(arch).tar.gz"; do
             if [[ -s "$cand" ]]; then
                 local_tarball="$cand"
                 break
@@ -1851,7 +1860,7 @@ install_x-ui() {
     # This is how the march-custom Chinese management menu gets installed.
     local local_xui_sh="${XUI_LOCAL_XUI_SH:-}"
     if [[ -z "$local_xui_sh" ]]; then
-        for cand in "$(dirname "$(realpath "$0")")/x-ui.sh" "./x-ui.sh"; do
+        for cand in "${SCRIPT_DIR}/x-ui.sh" "./x-ui.sh"; do
             if [[ -s "$cand" ]]; then
                 local_xui_sh="$cand"
                 break
