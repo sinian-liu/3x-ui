@@ -3712,74 +3712,74 @@ migrate_db_prompt() {
 }
 
 show_usage() {
-    echo -e "┌────────────────────────────────────────────────────────────────┐
-│  ${blue}x-ui 控制菜单用法（子命令）：${plain}                       │
-│                                                                │
-│  ${blue}x-ui${plain}                       - 管理脚本          │
-│  ${blue}x-ui start${plain}                 - 启动                            │
-│  ${blue}x-ui stop${plain}                  - 停止                             │
-│  ${blue}x-ui restart${plain}               - 重启                          │
-|  ${blue}x-ui restart-xray${plain}          - 重启 Xray                     │
-│  ${blue}x-ui status${plain}                - 当前状态                   │
-│  ${blue}x-ui settings${plain}              - 当前设置                 │
-│  ${blue}x-ui enable${plain}                - 开机自启   │
-│  ${blue}x-ui disable${plain}               - 关闭开机自启  │
-│  ${blue}x-ui log${plain}                   - 查看日志                       │
-│  ${blue}x-ui banlog${plain}                - 查看 Fail2ban 封禁日志          │
-│  ${blue}x-ui update${plain}                - 更新                           │
-│  ${blue}x-ui update-dev${plain}            - 更新到 Dev 渠道（最新）   │
-│  ${blue}x-ui update-all-geofiles${plain}   - 更新全部 Geo 文件             │
-│  ${blue}x-ui migrateDB [file]${plain}      - 转换 .db <-> .dump（SQLite）   │
-│  ${blue}x-ui pgclient [ver]${plain}        - 升级 pg_dump/pg_restore 工具 │
-│  ${blue}x-ui legacy${plain}                - 旧版本                   │
-│  ${blue}x-ui install${plain}               - 安装                          │
-│  ${blue}x-ui uninstall${plain}             - 卸载                        │
-└────────────────────────────────────────────────────────────────┘"
+    echo -e "——————————————————————
+  ${blue}x-ui 控制菜单用法（子命令）：${plain}
+——————————————————————
+  ${blue}x-ui                      ${plain} - 管理脚本
+  ${blue}x-ui start                ${plain} - 启动面板
+  ${blue}x-ui stop                 ${plain} - 关闭面板
+  ${blue}x-ui restart              ${plain} - 重启面板
+  ${blue}x-ui restart-xray         ${plain} - 仅重启 Xray
+  ${blue}x-ui status               ${plain} - 检查面板状态
+  ${blue}x-ui settings             ${plain} - 查看面板设置
+  ${blue}x-ui enable               ${plain} - 启用开机启动
+  ${blue}x-ui disable              ${plain} - 禁用开机启动
+  ${blue}x-ui log                  ${plain} - 查看日志
+  ${blue}x-ui banlog               ${plain} - 查看 Fail2ban 封禁日志
+  ${blue}x-ui update               ${plain} - 更新面板
+  ${blue}x-ui update-dev           ${plain} - 更新到开发版通道
+  ${blue}x-ui update-all-geofiles  ${plain} - 更新全部 Geo 文件
+  ${blue}x-ui migrateDB [file]     ${plain} - 转换 .db <-> .dump（SQLite）
+  ${blue}x-ui pgclient [ver]       ${plain} - 升级 pg_dump/pg_restore 工具
+  ${blue}x-ui legacy               ${plain} - 自定义/旧版本
+  ${blue}x-ui install              ${plain} - 安装面板
+  ${blue}x-ui uninstall            ${plain} - 卸载面板
+——————————————————————"
 }
 
 show_menu() {
     echo -e "
-╔────────────────────────────────────────────────╗
-│  ${green}3X-UI 面板管理脚本${plain}                │
-│  ${green}0.${plain} 退出脚本                               │
-│────────────────────────────────────────────────│
-│  ${green}1.${plain} 安装                                   │
-│  ${green}2.${plain} 更新                                    │
-│  ${green}3.${plain} 更新到 Dev 渠道（最新提交）     │
-│  ${green}4.${plain} 更新菜单                               │
-│  ${green}5.${plain} 旧版本                            │
-│  ${green}6.${plain} 卸载                                 │
-│────────────────────────────────────────────────│
-│  ${green}7.${plain} 重置用户名和密码                 │
-│  ${green}8.${plain} 重置 Web 路径                       │
-│  ${green}9.${plain} 重置设置                            │
-│  ${green}10.${plain} 修改端口                              │
-│  ${green}11.${plain} 查看当前设置                    │
-│────────────────────────────────────────────────│
-│  ${green}12.${plain} 启动                                    │
-│  ${green}13.${plain} 停止                                     │
-│  ${green}14.${plain} 重启                                  │
-|  ${green}15.${plain} 重启 Xray                             │
-│  ${green}16.${plain} 检查状态                             │
-│  ${green}17.${plain} 日志管理                          │
-│────────────────────────────────────────────────│
-│  ${green}18.${plain} 启用开机自启                         │
-│  ${green}19.${plain} 禁用开机自启                        │
-│────────────────────────────────────────────────│
-│  ${green}20.${plain} SSL 证书管理               │
-│  ${green}21.${plain} Cloudflare SSL 证书               │
-│  ${green}22.${plain} IP 限制管理                      │
-│  ${green}23.${plain} 防火墙管理                      │
-│  ${green}24.${plain} SSH 端口转发管理           │
-│  ${green}25.${plain} PostgreSQL 管理                    │
-│────────────────────────────────────────────────│
-│  ${green}26.${plain} 启用 BBR                               │
-│  ${green}27.${plain} 更新 Geo 文件                         │
-│  ${green}28.${plain} Ookla 测速                       │
-╚────────────────────────────────────────────────╝
+——————————————————————
+  ${green}3X-UI 面板管理脚本${plain}
+——————————————————————
+  ${green}0.${plain} 退出脚本
+  ${green}1.${plain} 安装面板
+  ${green}2.${plain} 更新面板
+  ${green}3.${plain} 更新到开发版通道
+  ${green}4.${plain} 更新菜单项
+  ${green}5.${plain} 自定义/旧版本
+  ${green}6.${plain} 卸载面板
+——————————————————————
+  ${green}7.${plain} 重置用户名和密码
+  ${green}8.${plain} 修改访问路径
+  ${green}9.${plain} 重置面板设置
+  ${green}10.${plain} 修改面板端口
+  ${green}11.${plain} 查看面板设置
+——————————————————————
+  ${green}12.${plain} 启动面板
+  ${green}13.${plain} 关闭面板
+  ${green}14.${plain} 重启面板
+  ${green}15.${plain} 仅重启 Xray
+  ${green}16.${plain} 检查面板状态
+  ${green}17.${plain} 检查面板日志
+——————————————————————
+  ${green}18.${plain} 启用开机启动
+  ${green}19.${plain} 禁用开机启动
+——————————————————————
+  ${green}20.${plain} SSL 证书管理
+  ${green}21.${plain} Cloudflare SSL 证书
+  ${green}22.${plain} IP 限制管理
+  ${green}23.${plain} 防火墙管理
+  ${green}24.${plain} SSH 端口转发管理
+  ${green}25.${plain} PostgreSQL 管理
+——————————————————————
+  ${green}26.${plain} 启用 BBR
+  ${green}27.${plain} 更新 Geo 文件
+  ${green}28.${plain} Ookla 测速
+——————————————————————
 "
     show_status
-    echo && read -rp "请输入你的选择 [0-28]：" num
+    echo && read -rp "请输入选项 [0-28]: " num
 
     case "${num}" in
         0)
