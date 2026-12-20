@@ -1,4 +1,5 @@
 #!/bin/bash
+# sinian-liu 定制版：中文菜单与自有更新源（https://github.com/sinian-liu/3x-ui）
 
 red='\033[0;31m'
 green='\033[0;32m'
