@@ -9,12 +9,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/config"
-	"github.com/mhsanaei/3x-ui/v3/internal/database"
-	"github.com/mhsanaei/3x-ui/v3/internal/database/dbtest"
-	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
-	xuilogger "github.com/mhsanaei/3x-ui/v3/internal/logger"
-	"github.com/mhsanaei/3x-ui/v3/internal/xray"
+	"github.com/sinian-liu/3x-ui/v3/internal/config"
+	"github.com/sinian-liu/3x-ui/v3/internal/database"
+	"github.com/sinian-liu/3x-ui/v3/internal/database/dbtest"
+	"github.com/sinian-liu/3x-ui/v3/internal/database/model"
+	xuilogger "github.com/sinian-liu/3x-ui/v3/internal/logger"
+	"github.com/sinian-liu/3x-ui/v3/internal/xray"
 
 	"github.com/op/go-logging"
 	"gorm.io/gorm"

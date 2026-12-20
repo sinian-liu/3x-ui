@@ -10,11 +10,11 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/database"
-	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
-	"github.com/mhsanaei/3x-ui/v3/internal/logger"
-	"github.com/mhsanaei/3x-ui/v3/internal/util/common"
-	"github.com/mhsanaei/3x-ui/v3/internal/xray"
+	"github.com/sinian-liu/3x-ui/v3/internal/database"
+	"github.com/sinian-liu/3x-ui/v3/internal/database/model"
+	"github.com/sinian-liu/3x-ui/v3/internal/logger"
+	"github.com/sinian-liu/3x-ui/v3/internal/util/common"
+	"github.com/sinian-liu/3x-ui/v3/internal/xray"
 
 	"gorm.io/gorm"
 )

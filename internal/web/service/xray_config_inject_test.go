@@ -8,13 +8,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/amneziawg"
-	"github.com/mhsanaei/3x-ui/v3/internal/amneziawgnet"
-	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
-	xuilogger "github.com/mhsanaei/3x-ui/v3/internal/logger"
-	"github.com/mhsanaei/3x-ui/v3/internal/testpg"
-	"github.com/mhsanaei/3x-ui/v3/internal/util/json_util"
-	"github.com/mhsanaei/3x-ui/v3/internal/xray"
+	"github.com/sinian-liu/3x-ui/v3/internal/amneziawg"
+	"github.com/sinian-liu/3x-ui/v3/internal/amneziawgnet"
+	"github.com/sinian-liu/3x-ui/v3/internal/database/model"
+	xuilogger "github.com/sinian-liu/3x-ui/v3/internal/logger"
+	"github.com/sinian-liu/3x-ui/v3/internal/testpg"
+	"github.com/sinian-liu/3x-ui/v3/internal/util/json_util"
+	"github.com/sinian-liu/3x-ui/v3/internal/xray"
 
 	"github.com/op/go-logging"
 )

@@ -12,8 +12,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/database/dbtest"
-	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
+	"github.com/sinian-liu/3x-ui/v3/internal/database/dbtest"
+	"github.com/sinian-liu/3x-ui/v3/internal/web/service"
 )
 
 func baseTime() time.Time {

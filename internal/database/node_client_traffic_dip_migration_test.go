@@ -3,8 +3,8 @@ package database
 import (
 	"testing"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
-	"github.com/mhsanaei/3x-ui/v3/internal/testpg"
+	"github.com/sinian-liu/3x-ui/v3/internal/database/model"
+	"github.com/sinian-liu/3x-ui/v3/internal/testpg"
 )
 
 func TestMigrateNodeClientTrafficDippedWhileFrozenColumn(t *testing.T) {

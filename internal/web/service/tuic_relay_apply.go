@@ -12,8 +12,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/tuic"
-	"github.com/mhsanaei/3x-ui/v3/internal/xray"
+	"github.com/sinian-liu/3x-ui/v3/internal/tuic"
+	"github.com/sinian-liu/3x-ui/v3/internal/xray"
 )
 
 type relayAccount struct {

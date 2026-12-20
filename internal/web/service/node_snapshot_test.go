@@ -11,11 +11,11 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/database"
-	"github.com/mhsanaei/3x-ui/v3/internal/database/dbtest"
-	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
-	"github.com/mhsanaei/3x-ui/v3/internal/testpg"
-	"github.com/mhsanaei/3x-ui/v3/internal/xray"
+	"github.com/sinian-liu/3x-ui/v3/internal/database"
+	"github.com/sinian-liu/3x-ui/v3/internal/database/dbtest"
+	"github.com/sinian-liu/3x-ui/v3/internal/database/model"
+	"github.com/sinian-liu/3x-ui/v3/internal/testpg"
+	"github.com/sinian-liu/3x-ui/v3/internal/xray"
 )
 
 type snapshotReadLog struct {

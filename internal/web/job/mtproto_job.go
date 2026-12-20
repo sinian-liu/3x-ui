@@ -1,10 +1,10 @@
 package job
 
 import (
-	"github.com/mhsanaei/3x-ui/v3/internal/logger"
-	"github.com/mhsanaei/3x-ui/v3/internal/mtproto"
-	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
-	"github.com/mhsanaei/3x-ui/v3/internal/xray"
+	"github.com/sinian-liu/3x-ui/v3/internal/logger"
+	"github.com/sinian-liu/3x-ui/v3/internal/mtproto"
+	"github.com/sinian-liu/3x-ui/v3/internal/web/service"
+	"github.com/sinian-liu/3x-ui/v3/internal/xray"
 )
 
 // MtprotoJob reconciles the running mtg sidecar processes against the enabled

@@ -15,10 +15,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/logger"
-	"github.com/mhsanaei/3x-ui/v3/internal/util/netsafe"
-	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
-	"github.com/mhsanaei/3x-ui/v3/internal/xray"
+	"github.com/sinian-liu/3x-ui/v3/internal/logger"
+	"github.com/sinian-liu/3x-ui/v3/internal/util/netsafe"
+	"github.com/sinian-liu/3x-ui/v3/internal/web/service"
+	"github.com/sinian-liu/3x-ui/v3/internal/xray"
 )
 
 const externalInformTimeout = 3 * time.Second

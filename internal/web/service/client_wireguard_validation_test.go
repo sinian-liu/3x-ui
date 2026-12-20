@@ -7,8 +7,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
-	wgutil "github.com/mhsanaei/3x-ui/v3/internal/util/wireguard"
+	"github.com/sinian-liu/3x-ui/v3/internal/database/model"
+	wgutil "github.com/sinian-liu/3x-ui/v3/internal/util/wireguard"
 )
 
 func TestValidateWireguardDevicesAllocatesDistinctReservedAddresses(t *testing.T) {

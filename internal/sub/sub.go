@@ -14,12 +14,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/logger"
-	"github.com/mhsanaei/3x-ui/v3/internal/util/common"
-	"github.com/mhsanaei/3x-ui/v3/internal/web/locale"
-	"github.com/mhsanaei/3x-ui/v3/internal/web/middleware"
-	"github.com/mhsanaei/3x-ui/v3/internal/web/network"
-	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
+	"github.com/sinian-liu/3x-ui/v3/internal/logger"
+	"github.com/sinian-liu/3x-ui/v3/internal/util/common"
+	"github.com/sinian-liu/3x-ui/v3/internal/web/locale"
+	"github.com/sinian-liu/3x-ui/v3/internal/web/middleware"
+	"github.com/sinian-liu/3x-ui/v3/internal/web/network"
+	"github.com/sinian-liu/3x-ui/v3/internal/web/service"
 
 	"github.com/gin-gonic/gin"
 )

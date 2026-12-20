@@ -15,9 +15,9 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/database"
-	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
-	noderuntime "github.com/mhsanaei/3x-ui/v3/internal/web/runtime"
+	"github.com/sinian-liu/3x-ui/v3/internal/database"
+	"github.com/sinian-liu/3x-ui/v3/internal/database/model"
+	noderuntime "github.com/sinian-liu/3x-ui/v3/internal/web/runtime"
 )
 
 type snapshotQueryMeter struct {

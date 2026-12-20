@@ -10,9 +10,9 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
-	"github.com/mhsanaei/3x-ui/v3/internal/web/runtime"
-	"github.com/mhsanaei/3x-ui/v3/internal/xray"
+	"github.com/sinian-liu/3x-ui/v3/internal/database/model"
+	"github.com/sinian-liu/3x-ui/v3/internal/web/runtime"
+	"github.com/sinian-liu/3x-ui/v3/internal/xray"
 )
 
 func cachedAliasFixture(t *testing.T) (*gorm.DB, *InboundService, *runtime.TrafficSnapshot, int) {

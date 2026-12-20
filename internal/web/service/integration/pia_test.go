@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/crypto/nodetoken"
-	"github.com/mhsanaei/3x-ui/v3/internal/database/dbtest"
-	piaprotocol "github.com/mhsanaei/3x-ui/v3/internal/pia"
+	"github.com/sinian-liu/3x-ui/v3/internal/crypto/nodetoken"
+	"github.com/sinian-liu/3x-ui/v3/internal/database/dbtest"
+	piaprotocol "github.com/sinian-liu/3x-ui/v3/internal/pia"
 )
 
 type fakePiaAuth struct{ token string }
