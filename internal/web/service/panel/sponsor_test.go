@@ -2,15 +2,8 @@ package panel
 
 import (
 	"errors"
-	"net/http"
-	"net/http/httptest"
-	"strings"
-	"sync/atomic"
 	"testing"
 	"time"
-
-	"github.com/mhsanaei/3x-ui/v3/internal/config"
-	"github.com/mhsanaei/3x-ui/v3/internal/database/dbtest"
 )
 
 var sponsorTestNow = time.Date(2026, 10, 15, 0, 0, 0, 0, time.UTC)
@@ -99,85 +92,56 @@ func TestActiveSponsorsResolvesLogoAndSlots(t *testing.T) {
 	}
 }
 
-func setupSponsorServer(t *testing.T, body string) *atomic.Int32 {
-	t.Helper()
-	t.Setenv("XUI_DB_FOLDER", t.TempDir())
-	dbtest.InitDB(t, config.GetDBPath())
-
-	var hits atomic.Int32
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		hits.Add(1)
-		isLogo := strings.HasPrefix(r.URL.Path, "/media/")
-		if (isLogo && failSponsorLogos.Load()) || (!isLogo && failSponsorList.Load()) {
-			w.WriteHeader(http.StatusBadGateway)
-			return
-		}
-		if strings.HasPrefix(r.URL.Path, "/media/many") {
-			_, _ = w.Write(pngMagic)
-			return
-		}
-		switch r.URL.Path {
-		case "/media/acme.png":
-			_, _ = w.Write(pngMagic)
-		case "/media/fake.png":
-			_, _ = w.Write([]byte("<svg onload=alert(1)>"))
-		default:
-			_, _ = w.Write([]byte(body))
-		}
-	}))
-	t.Cleanup(srv.Close)
-
-	prevURL, prevBase, prevNow := sponsorsURL, sponsorLogoBase, sponsorNow
-	sponsorsURL, sponsorLogoBase = srv.URL+"/sponsors.json", srv.URL+"/media/"
-	resetSponsorCache()
-	t.Cleanup(func() {
-		sponsorsURL, sponsorLogoBase, sponsorNow = prevURL, prevBase, prevNow
-		failSponsorList.Store(false)
-		failSponsorLogos.Store(false)
-		resetSponsorCache()
-	})
-	return &hits
-}
-
-var failSponsorList, failSponsorLogos atomic.Bool
-
-func resetSponsorCache() {
-	sponsorsMu.Lock()
-	defer sponsorsMu.Unlock()
-	sponsorsRaw, sponsorsErr, sponsorsRetryAt = nil, nil, time.Time{}
-	logosMu.Lock()
-	defer logosMu.Unlock()
-	logos = map[string]sponsorLogo{}
-}
-
-var pngMagic = []byte("\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR")
-
-// Sponsor placements are disabled in this build: GetSponsors must never fetch
-// or return paid sponsor ads, whatever the remote sponsors.json contains.
-func TestGetSponsorsDisabledReturnsEmpty(t *testing.T) {
-	hits := setupSponsorServer(t, `{"sponsors":[{"id":"webdade","slots":["login","dashboard","page"],
-		"until":"2099-01-01T00:00:00Z","link":"https://webdade.example/"}]}`)
+// The panel's own sponsor placement: GetSponsors returns the 37VPS entry
+// linking to https://www.1373737.xyz/, and its logo is the embedded image.
+func TestGetSponsorsReturns37VPS(t *testing.T) {
 	svc := &PanelService{}
 	got, err := svc.GetSponsors()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got.Sponsors) != 0 {
-		t.Fatalf("GetSponsors() = %+v; want no sponsors", got)
+	if len(got.Sponsors) != 1 {
+		t.Fatalf("GetSponsors() = %+v; want exactly one sponsor", got)
 	}
-	if n := hits.Load(); n != 0 {
-		t.Fatalf("remote hits = %d, want 0 (sponsors must not be fetched)", n)
+	sp := got.Sponsors[0]
+	if sp.ID != "37vps" || sp.Link != "https://www.1373737.xyz/" {
+		t.Fatalf("sponsor = %+v; want 37vps linking to https://www.1373737.xyz/", sp)
+	}
+	if sp.Logo != "/sponsors/logo/37vps.png" {
+		t.Fatalf("logo = %q, want /sponsors/logo/37vps.png", sp.Logo)
+	}
+	for _, slot := range []string{"login", "dashboard", "page"} {
+		found := false
+		for _, got := range sp.Slots {
+			if got == slot {
+				found = true
+			}
+		}
+		if !found {
+			t.Fatalf("slots = %v, want %q included", sp.Slots, slot)
+		}
+	}
+	if sp.Title["zh-CN"] != "37VPS主机评测" {
+		t.Fatalf("title zh-CN = %q, want 37VPS主机评测", sp.Title["zh-CN"])
 	}
 }
 
-func TestGetSponsorLogoDisabled(t *testing.T) {
-	hits := setupSponsorServer(t, `{"sponsors":[{"id":"webdade","slots":["login"],
-		"until":"2099-01-01T00:00:00Z","link":"https://webdade.example/","logo":"acme.png"}]}`)
+func TestGetSponsorLogo37VPS(t *testing.T) {
 	svc := &PanelService{}
+	data, contentType, err := svc.GetSponsorLogo("37vps.png")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if contentType != "image/png" {
+		t.Fatalf("content type = %q, want image/png", contentType)
+	}
+	if len(data) < 8 || string(data[:8]) != "\x89PNG\r\n\x1a\n" {
+		t.Fatalf("logo bytes do not start with PNG magic: %q", data[:min(8, len(data))])
+	}
 	if _, _, err := svc.GetSponsorLogo("acme.png"); !errors.Is(err, ErrSponsorLogoUnknown) {
 		t.Fatalf("GetSponsorLogo(acme.png) err = %v, want ErrSponsorLogoUnknown", err)
 	}
-	if n := hits.Load(); n != 0 {
-		t.Fatalf("remote hits = %d, want 0 (logos must not be fetched)", n)
+	if _, _, err := svc.GetSponsorLogo("../secret.png"); !errors.Is(err, ErrSponsorLogoUnknown) {
+		t.Fatalf("GetSponsorLogo(../secret.png) err = %v, want ErrSponsorLogoUnknown", err)
 	}
 }

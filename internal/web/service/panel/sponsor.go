@@ -1,27 +1,15 @@
 package panel
 
 import (
-	"context"
-	"encoding/json"
+	_ "embed"
 	"errors"
-	"fmt"
-	"io"
-	"maps"
-	"net/http"
-	"os"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
-	"sync"
 	"time"
-
-	"github.com/mhsanaei/3x-ui/v3/internal/config"
-	"github.com/mhsanaei/3x-ui/v3/internal/logger"
-	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
 )
 
-// Sponsor is one paid placement published in the repo's sponsors.json.
+// Sponsor is one placement shown in the panel's sponsor slots.
 type Sponsor struct {
 	ID     string            `json:"id" example:"acme-2026-10"`
 	Name   string            `json:"name" example:"Acme VPS"`
@@ -35,79 +23,67 @@ type Sponsor struct {
 	Link   string            `json:"link" example:"https://acme.example/?utm_source=3x-ui"`
 }
 
-// SponsorList is the active sponsor set plus the contact link for new sponsors.
+// SponsorList is the active sponsor set plus an optional contact link.
 type SponsorList struct {
 	Contact  string    `json:"contact,omitempty" example:"https://t.me/example"`
 	Sponsors []Sponsor `json:"sponsors"`
 }
 
 const (
-	sponsorsTTL      = time.Hour
-	sponsorsErrTTL   = 10 * time.Minute
-	maxSponsorsBytes = 256 << 10
-	maxLogoBytes     = 256 << 10
-	maxSponsorLogos  = 32
-	localSponsorsDir = "../sponsors/3X"
-	sponsorLogoPath  = "/sponsors/logo/"
+	maxSponsorLogos = 32
+	sponsorLogoPath = "/sponsors/logo/"
+
+	// The panel's own sponsor placement (37VPS主机评测). The logo is embedded
+	// in the binary and served from /sponsors/logo/, so the panel never
+	// fetches sponsor content from a third party.
+	sponsor37VPSLogoName = "37vps.png"
+	sponsor37VPSLink     = "https://www.1373737.xyz/"
 )
+
+//go:embed 37vps-logo.png
+var sponsor37VPSLogo []byte
 
 // ErrSponsorLogoUnknown rejects logo names not used by an active sponsor.
 var ErrSponsorLogoUnknown = errors.New("unknown sponsor logo")
 
-type sponsorLogo struct {
-	data        []byte
-	contentType string
-	err         error
-	retryAt     time.Time
-}
-
 var (
-	sponsorsURL     = "https://raw.githubusercontent.com/MHSanaei/sponsors/refs/heads/main/3X/sponsors.json"
-	sponsorLogoBase = "https://raw.githubusercontent.com/MHSanaei/sponsors/refs/heads/main/3X/logos/"
-	sponsorNow      = time.Now
+	sponsorNow = time.Now
 
-	// The panel proxies logos from sponsorLogoBase: CSP stays 'self' and no third party sees admin IPs.
 	sponsorLogoRe = regexp.MustCompile(`^[A-Za-z0-9_-][A-Za-z0-9._-]*\.(png|webp|jpg)$`)
 	sponsorSlots  = map[string]bool{"dashboard": true, "page": true, "login": true}
-
-	sponsorsMu      sync.Mutex
-	sponsorsRaw     *SponsorList
-	sponsorsErr     error
-	sponsorsRetryAt time.Time
-
-	logosMu sync.Mutex
-	logos   = map[string]sponsorLogo{}
 )
 
-// GetSponsors returns the currently active sponsors. Sponsor placements are
-// disabled in this build: the panel never fetches or displays paid sponsor
-// ads in the web interface, so the list is always empty.
+// GetSponsors returns the panel's own sponsor placement: 37VPS主机评测,
+// linking to https://www.1373737.xyz/. No remote sponsor feed is fetched.
 func (s *PanelService) GetSponsors() (*SponsorList, error) {
-	return &SponsorList{Sponsors: []Sponsor{}}, nil
+	from := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
+	raw := &SponsorList{
+		Sponsors: []Sponsor{
+			{
+				ID:    "37vps",
+				Name:  "37VPS主机评测",
+				Slots: []string{"login", "dashboard", "page"},
+				From:  &from,
+				Until: time.Date(2099, 12, 31, 0, 0, 0, 0, time.UTC),
+				Logo:  sponsor37VPSLogoName,
+				Title: map[string]string{
+					"zh-CN": "37VPS主机评测",
+					"zh-TW": "37VPS主機評測",
+					"en":    "37VPS Hosting Reviews",
+				},
+				Text: map[string]string{
+					"zh-CN": "VPS 主机评测与推荐",
+					"zh-TW": "VPS 主機評測與推薦",
+					"en":    "VPS hosting reviews and recommendations",
+				},
+				Link: sponsor37VPSLink,
+			},
+		},
+	}
+	return activeSponsors(raw, sponsorNow()), nil
 }
 
-func cachedSponsors() (*SponsorList, error) {
-	sponsorsMu.Lock()
-	defer sponsorsMu.Unlock()
-	now := sponsorNow()
-	if !config.IsDebug() && now.Before(sponsorsRetryAt) {
-		return sponsorsRaw, sponsorsErr
-	}
-	list, err := fetchSponsors()
-	switch {
-	case err == nil:
-		sponsorsRaw, sponsorsErr, sponsorsRetryAt = list, nil, now.Add(sponsorsTTL)
-	case sponsorsRaw != nil:
-		// An upstream blip keeps the last good list, so paid slots do not blink out.
-		logger.Debug("sponsors refresh failed, keeping last list:", err)
-		sponsorsRetryAt = now.Add(sponsorsErrTTL)
-	default:
-		sponsorsErr, sponsorsRetryAt = err, now.Add(sponsorsErrTTL)
-	}
-	return sponsorsRaw, sponsorsErr
-}
-
-// GetSponsorLogo returns the image bytes for a logo of a currently active sponsor.
+// GetSponsorLogo returns the embedded logo image for a currently active sponsor.
 func (s *PanelService) GetSponsorLogo(name string) ([]byte, string, error) {
 	// Validated here, not only via list membership, so name can never carry a path or URL.
 	if !sponsorLogoRe.MatchString(name) {
@@ -120,97 +96,14 @@ func (s *PanelService) GetSponsorLogo(name string) ([]byte, string, error) {
 	if !sponsors.hasLogo(name) {
 		return nil, "", ErrSponsorLogoUnknown
 	}
-	logosMu.Lock()
-	defer logosMu.Unlock()
-	now := sponsorNow()
-	l, ok := logos[name]
-	if ok && !config.IsDebug() && now.Before(l.retryAt) {
-		return l.data, l.contentType, l.err
+	if name == sponsor37VPSLogoName {
+		return sponsor37VPSLogo, "image/png", nil
 	}
-	// Failures are cached too: this route is public and each miss is an outbound fetch.
-	data, contentType, err := fetchSponsorLogo(name)
-	switch {
-	case err == nil:
-		l = sponsorLogo{data: data, contentType: contentType, retryAt: now.Add(sponsorsTTL)}
-	case l.data != nil:
-		l.retryAt = now.Add(sponsorsErrTTL)
-	default:
-		l = sponsorLogo{err: err, retryAt: now.Add(sponsorsErrTTL)}
-	}
-	// Logos that left the active list go with every store, so the cache never outgrows maxSponsorLogos.
-	maps.DeleteFunc(logos, func(cached string, _ sponsorLogo) bool { return !sponsors.hasLogo(cached) })
-	logos[name] = l
-	return l.data, l.contentType, l.err
+	return nil, "", ErrSponsorLogoUnknown
 }
 
 func (list *SponsorList) hasLogo(name string) bool {
 	return slices.ContainsFunc(list.Sponsors, func(sp Sponsor) bool { return sp.Logo == sponsorLogoPath+name })
-}
-
-func fetchSponsorLogo(name string) ([]byte, string, error) {
-	data, err := readSponsorSource(sponsorLogoBase+name, filepath.Join(localSponsorsDir, "logos", name), maxLogoBytes)
-	if err != nil {
-		return nil, "", err
-	}
-	contentType := http.DetectContentType(data)
-	switch contentType {
-	case "image/png", "image/webp", "image/jpeg":
-		return data, contentType, nil
-	default:
-		return nil, "", fmt.Errorf("sponsor logo %s has content type %s", name, contentType)
-	}
-}
-
-// readSponsorSource reads a sibling checkout of MHSanaei/sponsors under XUI_DEBUG so
-// sponsor edits can be previewed locally before they are pushed.
-func readSponsorSource(url, localPath string, limit int) ([]byte, error) {
-	if !config.IsDebug() {
-		return fetchLimited(url, limit)
-	}
-	data, err := os.ReadFile(localPath)
-	if err != nil {
-		return nil, err
-	}
-	if len(data) > limit {
-		return nil, fmt.Errorf("%s exceeds %d bytes", localPath, limit)
-	}
-	return data, nil
-}
-
-func fetchLimited(url string, limit int) ([]byte, error) {
-	client := (&service.SettingService{}).NewProxiedHTTPClient(10 * time.Second)
-	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, url, nil)
-	if err != nil {
-		return nil, err
-	}
-	resp, err := client.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("fetch %s returned status %d", url, resp.StatusCode)
-	}
-	body, err := io.ReadAll(io.LimitReader(resp.Body, int64(limit)+1))
-	if err != nil {
-		return nil, err
-	}
-	if len(body) > limit {
-		return nil, fmt.Errorf("%s exceeds %d bytes", url, limit)
-	}
-	return body, nil
-}
-
-func fetchSponsors() (*SponsorList, error) {
-	body, err := readSponsorSource(sponsorsURL, filepath.Join(localSponsorsDir, "sponsors.json"), maxSponsorsBytes)
-	if err != nil {
-		return nil, err
-	}
-	var list SponsorList
-	if err := json.Unmarshal(body, &list); err != nil {
-		return nil, err
-	}
-	return &list, nil
 }
 
 func activeSponsors(raw *SponsorList, now time.Time) *SponsorList {

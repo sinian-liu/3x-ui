@@ -34,8 +34,9 @@
 
 .sponsor-logo {
   flex: 0 0 auto;
-  width: 40px;
+  width: auto;
   height: 40px;
+  max-width: 260px;
   border-radius: 8px;
   object-fit: contain;
   background: var(--ant-color-bg-elevated);
@@ -189,8 +190,9 @@
 }
 
 .sponsor-card-card .sponsor-logo {
-  width: 72px;
+  width: auto;
   height: 72px;
+  max-width: 100%;
   border-radius: 12px;
 }
 

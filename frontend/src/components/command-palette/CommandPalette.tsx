@@ -83,6 +83,7 @@ export const PALETTE_KEYWORDS: Record<string, string[]> = {
   '/routing': ['routing', 'rules', 'geoip', 'geosite', 'direct', 'block'],
   '/settings': ['settings', 'config', 'port', 'password', 'ssl', 'telegram'],
   '/xray': ['xray', 'templates', 'balancer', 'dns'],
+  '/sponsors': ['sponsors', 'sponsor', 'partners'],
   '/api-docs': ['api', 'api docs', 'swagger', 'rest api', 'endpoints'],
 };
 
