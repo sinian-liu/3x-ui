@@ -35,11 +35,11 @@
 .sponsor-logo {
   flex: 0 0 auto;
   width: auto;
-  height: 40px;
-  max-width: 260px;
+  height: 44px;
+  max-width: 320px;
   border-radius: 8px;
   object-fit: contain;
-  background: var(--ant-color-bg-elevated);
+  background: #fff;
 }
 
 .sponsor-logo-fallback {
@@ -142,8 +142,12 @@
 }
 
 .sponsor-card-compact .sponsor-logo {
-  width: 28px;
-  height: 28px;
+  grid-column: 1 / -1;
+  width: 100%;
+  height: auto;
+  max-height: 60px;
+  object-fit: contain;
+  background: #fff;
 }
 
 .sponsor-card-compact .sponsor-tag {
@@ -194,6 +198,7 @@
   height: 72px;
   max-width: 100%;
   border-radius: 12px;
+  background: #fff;
 }
 
 .sponsor-card-card .sponsor-logo-fallback {
