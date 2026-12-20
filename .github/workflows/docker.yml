@@ -19,13 +19,24 @@ jobs:
         with:
           submodules: true
 
-      - name: Docker meta
-        id: meta
+      - name: Docker meta (GHCR)
+        id: meta_ghcr
+        uses: docker/metadata-action@v6
+        with:
+          images: |
+            ghcr.io/sinian-liu/3x-ui
+          tags: |
+            type=ref,event=branch
+            type=ref,event=tag
+            type=semver,pattern={{version}}
+
+      - name: Docker meta (Docker Hub)
+        if: ${{ secrets.DOCKER_HUB_USERNAME != '' }}
+        id: meta_dh
         uses: docker/metadata-action@v6
         with:
           images: |
             sinian-liu/3x-ui
-            ghcr.io/sinian-liu/3x-ui
           tags: |
             type=ref,event=branch
             type=ref,event=tag
@@ -38,6 +49,7 @@ jobs:
         uses: docker/setup-buildx-action@v4
 
       - name: Login to Docker Hub
+        if: ${{ secrets.DOCKER_HUB_USERNAME != '' }}
         uses: docker/login-action@v4
         with:
           username: ${{ secrets.DOCKER_HUB_USERNAME }}
@@ -50,7 +62,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push Docker image
+      - name: Build and push Docker image (GHCR)
         uses: docker/build-push-action@v7
         with:
           context: .
@@ -58,5 +70,17 @@ jobs:
           provenance: mode=max
           sbom: true
           platforms: linux/amd64,linux/arm64/v8,linux/arm/v7,linux/arm/v6,linux/386
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
+          tags: ${{ steps.meta_ghcr.outputs.tags }}
+          labels: ${{ steps.meta_ghcr.outputs.labels }}
+
+      - name: Build and push Docker image (Docker Hub)
+        if: ${{ secrets.DOCKER_HUB_USERNAME != '' }}
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          provenance: mode=max
+          sbom: true
+          platforms: linux/amd64,linux/arm64/v8,linux/arm/v7,linux/arm/v6,linux/386
+          tags: ${{ steps.meta_dh.outputs.tags }}
+          labels: ${{ steps.meta_dh.outputs.labels }}
