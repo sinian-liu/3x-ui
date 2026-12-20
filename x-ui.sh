@@ -3777,6 +3777,10 @@ show_menu() {
   ${green}27.${plain} 更新 Geo 文件
   ${green}28.${plain} Ookla 测速
 ——————————————————————
+  ${green}VPS评测网站：https://www.1373737.xyz/${plain}
+  ${yellow}服务器购买地址：https://my.frantech.ca/aff.php?aff=4337${plain}
+  ${red}YouTube频道：https://www.youtube.com/@cyndiboy7881${plain}
+——————————————————————
 "
     show_status
     echo && read -rp "请输入选项 [0-28]: " num
