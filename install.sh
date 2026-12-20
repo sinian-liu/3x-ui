@@ -1845,16 +1845,41 @@ install_x-ui() {
     fi
     # The unit files are only fetched when the release tarball lacks them, so
     # they are checked at that point instead of here.
-    local required_files=("x-ui.sh")
+    # Local x-ui.sh support: if XUI_LOCAL_XUI_SH is set, or an x-ui.sh sits
+    # next to this script / in the current directory, install that copy as
+    # the `x-ui` management command instead of downloading the upstream one.
+    # This is how the march-custom Chinese management menu gets installed.
+    local local_xui_sh="${XUI_LOCAL_XUI_SH:-}"
+    if [[ -z "$local_xui_sh" ]]; then
+        for cand in "$(dirname "$(realpath "$0")")/x-ui.sh" "./x-ui.sh"; do
+            if [[ -s "$cand" ]]; then
+                local_xui_sh="$cand"
+                break
+            fi
+        done
+    fi
+    local required_files=()
+    [[ -z "$local_xui_sh" ]] && required_files+=("x-ui.sh")
     [[ $release == "alpine" ]] && required_files+=("x-ui.rc")
-    require_repo_files "${script_ref}" "${required_files[@]}"
+    if [[ ${#required_files[@]} -gt 0 ]]; then
+        require_repo_files "${script_ref}" "${required_files[@]}"
+    fi
     local xui_script_temp="/usr/bin/x-ui-temp.$$"
     rm -f "${xui_script_temp}"
-    curl -fLRo "${xui_script_temp}" "https://raw.githubusercontent.com/MHSanaei/3x-ui/${script_ref}/x-ui.sh"
-    if [[ $? -ne 0 ]]; then
-        rm -f "${xui_script_temp}"
-        echo -e "${red}下载 x-ui.sh 失败${plain}"
-        exit 1
+    if [[ -n "$local_xui_sh" ]]; then
+        echo -e "${green}使用本地 x-ui.sh：${local_xui_sh}${plain}"
+        if ! cp -f "$local_xui_sh" "${xui_script_temp}"; then
+            rm -f "${xui_script_temp}"
+            echo -e "${red}安装本地 x-ui.sh 失败${plain}"
+            exit 1
+        fi
+    else
+        curl -fLRo "${xui_script_temp}" "https://raw.githubusercontent.com/MHSanaei/3x-ui/${script_ref}/x-ui.sh"
+        if [[ $? -ne 0 ]]; then
+            rm -f "${xui_script_temp}"
+            echo -e "${red}下载 x-ui.sh 失败${plain}"
+            exit 1
+        fi
     fi
     if [[ ! -s "${xui_script_temp}" ]]; then
         rm -f "${xui_script_temp}"
