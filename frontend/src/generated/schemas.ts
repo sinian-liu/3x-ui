@@ -5758,7 +5758,7 @@ export const SCHEMAS: Record<string, unknown> = {
     "type": "object"
   },
   "Sponsor": {
-    "description": "Sponsor is one paid placement published in the repo's sponsors.json.",
+    "description": "Sponsor is one placement shown in the panel's sponsor slots.",
     "properties": {
       "enable": {
         "example": true,
@@ -5823,7 +5823,7 @@ export const SCHEMAS: Record<string, unknown> = {
     "type": "object"
   },
   "SponsorList": {
-    "description": "SponsorList is the active sponsor set plus the contact link for new sponsors.",
+    "description": "SponsorList is the active sponsor set plus an optional contact link.",
     "properties": {
       "contact": {
         "example": "https://t.me/example",
