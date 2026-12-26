@@ -1444,24 +1444,12 @@ EOF
         fi
     else
         if [[ "$existing_hasDefaultCredential" == "true" ]]; then
-            local config_username="${XUI_USERNAME:-$(gen_random_string 10)}"
-            local config_password="${XUI_PASSWORD:-$(gen_random_string 10)}"
-
-            echo -e "${yellow}检测到默认凭据，需要进行安全更新……${plain}"
-            ${xui_folder}/x-ui setting -username "${config_username}" -password "${config_password}"
-            echo -e "已生成新的随机登录凭据："
-            echo -e "###############################################"
-            echo -e "${green}用户名：${config_username}${plain}"
-            echo -e "${green}密码：${config_password}${plain}"
-            echo -e "###############################################"
-
-            # Persist a machine-parseable credentials file for cloud-init / MOTD.
-            local config_apiToken
-            config_apiToken=$(${xui_folder}/x-ui setting -getApiToken | grep -Eo 'apiToken: .+' | awk '{print $2}')
-            : "${SSL_SCHEME:=https}"
-            : "${SSL_HOST:=${server_ip}}"
-            write_install_result "${config_username}" "${config_password}" "${existing_port}" \
-                "${existing_webBasePath}" "${SSL_SCHEME}" "${SSL_HOST}" "${config_apiToken}" "${XUI_DB_TYPE:-sqlite}"
+            # Existing install: credentials are fixed too. Never regenerate
+            # the username/password on reinstall/update, even if they are
+            # still the defaults; only a fresh install generates random
+            # credentials. Warn so the administrator can change them
+            # manually from the x-ui menu.
+            echo -e "${yellow}⚠ 当前仍是默认用户名/密码，已按原样保留，未自动更改。建议尽快在 x-ui 菜单中手动修改。${plain}"
         else
             echo -e "${green}用户名、密码和 WebBasePath 均已正确设置。${plain}"
         fi

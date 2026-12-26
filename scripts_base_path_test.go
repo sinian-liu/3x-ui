@@ -204,7 +204,7 @@ func TestScriptConfigPreservesCustomBasePaths(t *testing.T) {
 					}
 					for _, field := range []string{"username", "password"} {
 						actual := readScriptState(t, dir, field)
-						if defaults && script == "install.sh" {
+						if initialize {
 							if !regexp.MustCompile(`^[A-Za-z0-9]{10}$`).MatchString(actual) || actual == "admin" {
 								t.Errorf("%s was not securely initialized: %q", field, actual)
 							}
@@ -226,7 +226,7 @@ func TestScriptConfigPreservesCustomBasePaths(t *testing.T) {
 						t.Errorf("path-related restarts = %q, want %q", actual, wantRestarts)
 					}
 					wantWrites := 0
-					if initialize || (defaults && script == "install.sh") {
+					if initialize {
 						wantWrites = 1
 					}
 					if n := strings.Count(readScriptState(t, dir, "writes"), "\n"); n != wantWrites {
