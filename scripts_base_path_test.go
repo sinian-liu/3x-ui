@@ -134,7 +134,7 @@ fail2ban_mode=install
 `
 	driver += scriptFunction(t, script, "gen_random_string") + scriptFunction(t, script, function)
 	if script == "install.sh" {
-		for _, helper := range []string{"is_port_in_use", "normalize_panel_port", "select_panel_port"} {
+		for _, helper := range []string{"is_port_in_use", "normalize_panel_port", "select_panel_port", "prompt_fresh_install_settings"} {
 			driver += scriptFunction(t, script, helper)
 		}
 	}
@@ -319,5 +319,47 @@ func TestScriptConfigExistingInstallPreservesRootAndDefaults(t *testing.T) {
 				t.Errorf("port = %q, want preserved 54321", actual)
 			}
 		})
+	}
+}
+
+// Fresh install asks for path and credentials first: Enter means random,
+// typed input is used as-is.
+func TestPromptFreshInstallSettings(t *testing.T) {
+	bash, err := exec.LookPath("bash")
+	if err != nil {
+		t.Skip("bash is required")
+	}
+	driver := "red= green= yellow= blue= plain=\nNONINTERACTIVE=0\n" +
+		scriptFunction(t, "install.sh", "gen_random_string") +
+		scriptFunction(t, "install.sh", "prompt_fresh_install_settings") +
+		"config_webBasePath='' config_username='' config_password=''\n" +
+		"prompt_fresh_install_settings >/dev/null\n" +
+		"printf 'path=%s user=%s pass=%s\\n' \"$config_webBasePath\" \"$config_username\" \"$config_password\"\n"
+	run := func(stdin string, env ...string) string {
+		cmd := exec.Command(bash, "-c", driver)
+		cmd.Stdin = strings.NewReader(stdin)
+		for _, value := range os.Environ() {
+			if !strings.HasPrefix(value, "XUI_") {
+				cmd.Env = append(cmd.Env, value)
+			}
+		}
+		cmd.Env = append(cmd.Env, env...)
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("prompt driver: %v\n%s", err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	if got := run("\n\n\n"); !regexp.MustCompile(`^path=[A-Za-z0-9]{18} user=[A-Za-z0-9]{10} pass=[A-Za-z0-9]{10}$`).MatchString(got) {
+		t.Errorf("all Enter should randomize, got %q", got)
+	}
+	if got, want := run("a\nmyuser\nmypass123\nmypass123\n"), "path=a user=myuser pass=mypass123"; got != want {
+		t.Errorf("typed input = %q, want %q", got, want)
+	}
+	if got := run("/ghndgns/\n\n\n"); !strings.HasPrefix(got, "path=ghndgns ") {
+		t.Errorf("slashed path should normalize, got %q", got)
+	}
+	if got := run("", "XUI_WEB_BASE_PATH=/a/", "XUI_USERNAME=envuser", "XUI_PASSWORD=envpass"); got != "path=a user=envuser pass=envpass" {
+		t.Errorf("env values should win without prompts, got %q", got)
 	}
 }

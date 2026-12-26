@@ -1154,6 +1154,82 @@ prompt_and_setup_ssl() {
     esac
 }
 
+# Fresh install only: ask for the panel path and login credentials first.
+# Pressing Enter skips an item and generates it randomly; typed input is
+# used as-is. Environment variables (XUI_WEB_BASE_PATH / XUI_USERNAME /
+# XUI_PASSWORD) and non-interactive mode skip the prompts entirely.
+# Sets config_webBasePath, config_username and config_password in the caller.
+prompt_fresh_install_settings() {
+    local input confirm
+    echo ""
+    echo -e "${green}═══════════════════════════════════════════${plain}"
+    echo -e "${green}     面板路径与登录账密设置        ${plain}"
+    echo -e "${green}═══════════════════════════════════════════${plain}"
+    echo -e "${yellow}直接回车跳过将随机生成；输入内容则按你输入的设置。${plain}"
+
+    if [[ -n "${XUI_WEB_BASE_PATH:-}" ]]; then
+        config_webBasePath="${XUI_WEB_BASE_PATH#/}"
+        config_webBasePath="${config_webBasePath%/}"
+    elif [[ "$NONINTERACTIVE" == "1" ]]; then
+        config_webBasePath="$(gen_random_string 18)"
+    else
+        while true; do
+            IFS= read -rp "面板 Web 路径（回车随机，如输入 a 则为 /a/）：" input || input=""
+            input="${input//[[:space:]]/}"
+            input="${input#/}"
+            input="${input%/}"
+            if [[ -z "$input" ]]; then
+                config_webBasePath="$(gen_random_string 18)"
+                break
+            fi
+            if [[ "$input" =~ ^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$ ]]; then
+                config_webBasePath="$input"
+                break
+            fi
+            echo -e "${red}路径只能包含字母、数字、-、_ 和 /，请重新输入，或直接回车随机生成。${plain}"
+        done
+    fi
+
+    if [[ -n "${XUI_USERNAME:-}" ]]; then
+        config_username="${XUI_USERNAME}"
+    elif [[ "$NONINTERACTIVE" == "1" ]]; then
+        config_username="$(gen_random_string 10)"
+    else
+        while true; do
+            IFS= read -rp "面板登录用户名（回车随机）：" input || input=""
+            input="${input//[[:space:]]/}"
+            if [[ -z "$input" ]]; then
+                config_username="$(gen_random_string 10)"
+                break
+            fi
+            config_username="$input"
+            break
+        done
+    fi
+
+    if [[ -n "${XUI_PASSWORD:-}" ]]; then
+        config_password="${XUI_PASSWORD}"
+    elif [[ "$NONINTERACTIVE" == "1" ]]; then
+        config_password="$(gen_random_string 10)"
+    else
+        while true; do
+            IFS= read -rsp "面板登录密码（回车随机，输入不显示）：" input || input=""
+            echo ""
+            if [[ -z "$input" ]]; then
+                config_password="$(gen_random_string 10)"
+                break
+            fi
+            IFS= read -rsp "请再次输入密码确认：" confirm || confirm=""
+            echo ""
+            if [[ "$input" == "$confirm" ]]; then
+                config_password="$input"
+                break
+            fi
+            echo -e "${red}两次输入的密码不一致，请重新输入，或直接回车随机生成。${plain}"
+        done
+    fi
+}
+
 config_after_install() {
     local settings existing_webBasePath
     if ! settings=$("${xui_folder}/x-ui" setting -show true) ||
@@ -1213,9 +1289,8 @@ config_after_install() {
 
     if [[ -z "$existing_webBasePath" ]]; then
         if [[ "$existing_hasDefaultCredential" == "true" && "${existing_install:-0}" != "1" ]]; then
-            local config_webBasePath="${XUI_WEB_BASE_PATH:-$(gen_random_string 18)}"
-            local config_username="${XUI_USERNAME:-$(gen_random_string 10)}"
-            local config_password="${XUI_PASSWORD:-$(gen_random_string 10)}"
+            local config_webBasePath="" config_username="" config_password=""
+            prompt_fresh_install_settings
             local config_port=""
 
             local db_label="SQLite (/etc/x-ui/x-ui.db)"
