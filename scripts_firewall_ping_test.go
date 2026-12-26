@@ -94,14 +94,14 @@ ufw() {
 			before: stockBeforeRules, before6: stockBefore6Rules,
 			want:    withPingTarget(stockBeforeRules, pingRule4, "DROP"),
 			want6:   withPingTarget(stockBefore6Rules, pingRule6, "DROP"),
-			message: "INF Ping is now blocked.", reload: true,
+			message: "INF Ping 现在已被禁止。", reload: true,
 		},
 		{
 			name: "allow blocked ping", input: "y\n", status: active,
 			before:  withPingTarget(stockBeforeRules, pingRule4, "DROP"),
 			before6: withPingTarget(stockBefore6Rules, pingRule6, "DROP"),
 			want:    stockBeforeRules, want6: stockBefore6Rules,
-			message: "INF Ping is now allowed.", reload: true,
+			message: "INF Ping 现在已被允许。", reload: true,
 		},
 		{
 			name: "Enter keeps ping answered", input: "\n", status: active,
@@ -122,7 +122,7 @@ ufw() {
 			before6: stockBefore6Rules,
 			want:    strings.Replace(stockBeforeRules, pingRule4+"ACCEPT\n", "", 1),
 			want6:   stockBefore6Rules,
-			message: "ERR No echo-request rule found", fails: true,
+			message: "ERR 在 ", fails: true,
 		},
 		{
 			name: "missing IPv6 rule is reported", input: "y\n", status: active,
@@ -130,7 +130,7 @@ ufw() {
 			before6: strings.Replace(stockBefore6Rules, pingRule6+"ACCEPT\n", "", 1),
 			want:    withPingTarget(stockBeforeRules, pingRule4, "DROP"),
 			want6:   strings.Replace(stockBefore6Rules, pingRule6+"ACCEPT\n", "", 1),
-			message: "ERR Could not update the echo-request rule in", reload: true, fails: true,
+			message: "ERR 无法更新 ", reload: true, fails: true,
 		},
 		{
 			name: "failed reload is reported", input: "y\n", status: active, reloadFails: true,

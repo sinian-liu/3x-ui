@@ -940,7 +940,7 @@ curl() { printf ':\n'; }
 	cmd.Stdin = strings.NewReader("2.4.0; touch \"$TEST_ROOT/pwned\"\n")
 	cmd.Env = append(filterEnv(os.Environ(), "TEST_"), "TEST_ROOT="+dir)
 	out, err := cmd.CombinedOutput()
-	if err == nil || !strings.Contains(string(out), "Invalid panel version format") {
+	if err == nil || !strings.Contains(string(out), "面板版本格式无效") {
 		t.Fatalf("expected validation error, got err=%v\n%s", err, out)
 	}
 	if _, statErr := os.Stat(filepath.Join(dir, "pwned")); !os.IsNotExist(statErr) {
@@ -984,7 +984,7 @@ LOGE() { printf '%s\n' "$*"; }
 			if err != nil {
 				t.Fatalf("unexpected error: %v\n%s", err, out)
 			}
-			if !strings.Contains(string(out), "Invalid domain entered.") {
+			if !strings.Contains(string(out), "输入的域名无效。") {
 				t.Errorf("expected invalid-domain rejection for %q:\n%s", tc.domain, out)
 			}
 			if got := readScriptState(t, dir, filepath.Join("cert", "example.com", "fullchain.pem")); got != "cert-data" {
