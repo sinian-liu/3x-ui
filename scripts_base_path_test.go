@@ -134,7 +134,7 @@ fail2ban_mode=install
 `
 	driver += scriptFunction(t, script, "gen_random_string") + scriptFunction(t, script, function)
 	if script == "install.sh" {
-		for _, helper := range []string{"is_port_in_use", "normalize_panel_port", "select_panel_port", "prompt_fresh_install_settings"} {
+		for _, helper := range []string{"is_port_in_use", "normalize_panel_port", "select_panel_port", "prompt_fresh_install_settings", "print_final_summary"} {
 			driver += scriptFunction(t, script, helper)
 		}
 	}

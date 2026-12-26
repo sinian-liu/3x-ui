@@ -1230,8 +1230,27 @@ prompt_fresh_install_settings() {
     fi
 }
 
+# Printed last, after every other install step, so the login URL and
+# credentials are the final thing on screen.
+print_final_summary() {
+    [[ -n "${final_panel_url:-}" ]] || return 0
+    echo ""
+    echo -e "${green}═══════════════════════════════════════════${plain}"
+    echo -e "${green}     面板登录信息（请保存）        ${plain}"
+    echo -e "${green}═══════════════════════════════════════════${plain}"
+    echo -e "${green}登录网址：  ${final_panel_url}${plain}"
+    if [[ -n "${final_panel_username:-}" ]]; then
+        echo -e "${green}用户名：    ${final_panel_username}${plain}"
+        echo -e "${green}密码：      ${final_panel_password}${plain}"
+    else
+        echo -e "${green}登录账密：  保持不变，使用你原本的用户名和密码${plain}"
+    fi
+    echo -e "${green}═══════════════════════════════════════════${plain}"
+}
+
 config_after_install() {
     local settings existing_webBasePath
+    final_panel_url="" final_panel_username="" final_panel_password=""
     if ! settings=$("${xui_folder}/x-ui" setting -show true) ||
         ! existing_webBasePath=$(printf '%s\n' "$settings" | awk '
             /^get .* failed, error info:/ { failed = 1 }
@@ -1436,6 +1455,9 @@ EOF
             echo ""
 
             prompt_and_setup_ssl "${config_port}" "${config_webBasePath}" "${server_ip}"
+            final_panel_url="${SSL_SCHEME}://${SSL_HOST}:${config_port}/${config_webBasePath}"
+            final_panel_username="${config_username}"
+            final_panel_password="${config_password}"
 
             # Retrieve the API token for display
             local config_apiToken=$(${xui_folder}/x-ui setting -getApiToken | grep -Eo 'apiToken: .+' | awk '{print $2}')
@@ -1514,10 +1536,12 @@ EOF
                 echo -e "${yellow}Let's Encrypt 现在同时支持域名和 IP 地址！${plain}"
                 echo ""
                 prompt_and_setup_ssl "${existing_port}" "${existing_webBasePath}" "${server_ip}"
-                echo -e "${green}访问地址：  ${SSL_SCHEME}://${SSL_HOST}:${existing_port}/${existing_webBasePath}${plain}"
+                final_panel_url="${SSL_SCHEME}://${SSL_HOST}:${existing_port}/${existing_webBasePath}"
+                echo -e "${green}访问地址：  ${final_panel_url}${plain}"
             else
                 # If a cert already exists, just show the access URL
-                echo -e "${green}访问地址：https://${server_ip}:${existing_port}/${existing_webBasePath}${plain}"
+                final_panel_url="https://${server_ip}:${existing_port}/${existing_webBasePath}"
+                echo -e "${green}访问地址：${final_panel_url}${plain}"
             fi
         fi
     else
@@ -1543,8 +1567,10 @@ EOF
             echo -e "${yellow}Let's Encrypt 现在同时支持域名和 IP 地址！${plain}"
             echo ""
             prompt_and_setup_ssl "${existing_port}" "${existing_webBasePath}" "${server_ip}"
-            echo -e "${green}访问地址：  ${SSL_SCHEME}://${SSL_HOST}:${existing_port}/${existing_webBasePath}${plain}"
+            final_panel_url="${SSL_SCHEME}://${SSL_HOST}:${existing_port}/${existing_webBasePath}"
+            echo -e "${green}访问地址：  ${final_panel_url}${plain}"
         else
+            final_panel_url="https://${server_ip}:${existing_port}/${existing_webBasePath}"
             echo -e "${green}SSL 证书已配置，无需操作。${plain}"
         fi
     fi
@@ -2229,6 +2255,7 @@ install_x-ui() {
   ${blue}x-ui install      ${plain} - 安装面板
   ${blue}x-ui uninstall    ${plain} - 卸载面板
 ——————————————————————"
+    print_final_summary
 }
 
 echo -e "${green}正在运行……${plain}"

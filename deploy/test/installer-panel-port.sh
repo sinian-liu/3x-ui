@@ -23,6 +23,9 @@ load_function config_after_install
 if grep -q '^prompt_fresh_install_settings() {' "$installer"; then
     load_function prompt_fresh_install_settings
 fi
+if grep -q '^print_final_summary() {' "$installer"; then
+    load_function print_final_summary
+fi
 # The original installer has no selection helpers; its integration tests still run.
 if grep -q '^select_panel_port() {' "$installer"; then
     load_function normalize_panel_port
