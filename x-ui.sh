@@ -507,6 +507,11 @@ check_config() {
         echo -e "${green}数据库：SQLite (/etc/x-ui/x-ui.db)${plain}"
     fi
 
+    local existing_username=$(echo "$info" | grep -Eo 'username: .+' | awk '{print $2}')
+    if [[ -n "$existing_username" ]]; then
+        echo -e "${green}用户名：${existing_username}${plain}"
+    fi
+    echo -e "${green}密码：已加密保存，无法显示明文；忘记密码可用主菜单选项 7 重置${plain}"
     local existing_webBasePath=$(echo "$info" | grep -Eo 'webBasePath: .+' | awk '{print $2}')
     local existing_port=$(echo "$info" | grep -Eo 'port: .+' | awk '{print $2}')
     local existing_cert=$(${xui_folder}/x-ui setting -getCert true | grep 'cert:' | awk -F': ' '{print $2}' | tr -d '[:space:]')

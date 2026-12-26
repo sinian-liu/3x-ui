@@ -295,6 +295,9 @@ func showSetting(show bool) {
 		}
 
 		fmt.Println("hasDefaultCredential:", hasDefaultCredential)
+		if user, err := userService.GetFirstUser(); err == nil && user != nil {
+			fmt.Println("username:", user.Username)
+		}
 		fmt.Println("port:", port)
 		fmt.Println("webBasePath:", webBasePath)
 	}
