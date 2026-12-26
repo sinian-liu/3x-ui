@@ -1885,7 +1885,7 @@ install_x-ui() {
         done
     fi
     if [[ -n "$local_tarball" && -s "$local_tarball" ]]; then
-        tag_version="${1:-v3.12.1}"
+        tag_version="${1:-v3.12.2}"
         echo -e "${green}检测到本地发布包：${local_tarball}，将使用它安装（不从 GitHub 下载）${plain}"
         cp -f "$local_tarball" ${xui_folder}-linux-$(arch).tar.gz
         if [[ -s "${local_tarball}.sha256" ]]; then
