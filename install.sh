@@ -1212,7 +1212,7 @@ config_after_install() {
     fi
 
     if [[ -z "$existing_webBasePath" ]]; then
-        if [[ "$existing_hasDefaultCredential" == "true" ]]; then
+        if [[ "$existing_hasDefaultCredential" == "true" && "${existing_install:-0}" != "1" ]]; then
             local config_webBasePath="${XUI_WEB_BASE_PATH:-$(gen_random_string 18)}"
             local config_username="${XUI_USERNAME:-$(gen_random_string 10)}"
             local config_password="${XUI_PASSWORD:-$(gen_random_string 10)}"
@@ -1426,6 +1426,9 @@ EOF
             # Never regenerate it on reinstall/update, even when it is the
             # root path; only a fresh install generates a random path.
             echo -e "${green}保留现有 Web 路径：/${existing_webBasePath}${plain}"
+            if [[ "$existing_hasDefaultCredential" == "true" ]]; then
+                echo -e "${yellow}⚠ 当前仍是默认用户名/密码，已按原样保留，未自动更改。建议尽快在 x-ui 菜单中手动修改。${plain}"
+            fi
 
             # If the panel is already installed but no certificate is configured, prompt for SSL now
             if [[ -z "${existing_cert}" ]]; then
@@ -1756,6 +1759,14 @@ install_x-ui() {
         fail2ban_mode=update
     fi
     load_xui_env
+    # A panel that already exists on this machine keeps its webBasePath and
+    # credentials through any reinstall: config_after_install must not treat
+    # it as a fresh install just because the path is root or the credentials
+    # are still the defaults.
+    existing_install=0
+    if [[ -x "${xui_folder}/x-ui" || -s "${XUI_DB_FOLDER:-/etc/x-ui}/x-ui.db" ]]; then
+        existing_install=1
+    fi
 
     # Download resources
     # Local tarball support: if XUI_LOCAL_TARBALL is set, or an

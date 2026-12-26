@@ -115,6 +115,7 @@ xui_service=$TEST_SETTINGS_DIR
 tag_version=test
 script_ref=main
 NONINTERACTIVE=1
+existing_install=${TEST_EXISTING_INSTALL:-0}
 release=ubuntu
 SSL_SCHEME=https
 SSL_HOST=panel.example
@@ -162,7 +163,7 @@ fail2ban_mode=install
 			cmd.Env = append(cmd.Env, value)
 		}
 	}
-	cmd.Env = append(cmd.Env, "TEST_SETTINGS_DIR="+dir, "TEST_READ_MODE="+mode,
+	cmd.Env = append(cmd.Env, "TEST_SETTINGS_DIR="+dir, "TEST_READ_MODE="+mode, "TEST_EXISTING_INSTALL="+os.Getenv("TEST_EXISTING_INSTALL"),
 		"XUI_DB_TYPE=sqlite", "XUI_PANEL_PORT=41234")
 	out, err := cmd.CombinedOutput()
 	return dir, string(out), err
@@ -286,6 +287,36 @@ func TestScriptConfigReadFailureKeepsServiceSetup(t *testing.T) {
 				if actual := readScriptState(t, dir, name); actual != want {
 					t.Errorf("%s = %q, want %q", name, actual, want)
 				}
+			}
+		})
+	}
+}
+
+// A reinstall over a panel that already exists on the machine must keep the
+// original webBasePath and credentials even when the path is root and the
+// credentials are still the defaults: that state is an existing panel, not
+// a fresh install.
+func TestScriptConfigExistingInstallPreservesRootAndDefaults(t *testing.T) {
+	t.Setenv("TEST_EXISTING_INSTALL", "1")
+	for _, path := range []string{"/", "", "/a/", "/ghndgns/"} {
+		t.Run("path="+path, func(t *testing.T) {
+			dir, out, err := runScriptConfig(t, "install.sh", path, true, "", 2, false)
+			if err != nil {
+				t.Fatalf("configure twice: %v\n%s", err, out)
+			}
+			if actual := readScriptState(t, dir, "path"); actual != path {
+				t.Errorf("existing path %q became %q", path, actual)
+			}
+			for _, field := range []string{"username", "password"} {
+				if actual := readScriptState(t, dir, field); actual != "admin" {
+					t.Errorf("%s = %q, want preserved default", field, actual)
+				}
+			}
+			if n := strings.Count(readScriptState(t, dir, "writes"), "\n"); n != 0 {
+				t.Errorf("configuration writes = %d, want 0 across two runs", n)
+			}
+			if actual := readScriptState(t, dir, "port"); actual != "54321" {
+				t.Errorf("port = %q, want preserved 54321", actual)
 			}
 		})
 	}
