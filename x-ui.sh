@@ -511,7 +511,12 @@ check_config() {
     if [[ -n "$existing_username" ]]; then
         echo -e "${green}用户名：${existing_username}${plain}"
     fi
-    echo -e "${green}密码：已加密保存，无法显示明文；忘记密码可用主菜单选项 7 重置${plain}"
+    local existing_password=$(echo "$info" | grep -Eo 'password: .+' | awk '{print $2}')
+    if [[ -n "$existing_password" ]]; then
+        echo -e "${green}密码：${existing_password}${plain}"
+    else
+        echo -e "${yellow}密码：尚未记录明文（用主菜单选项 7 重置一次后即可在此显示）${plain}"
+    fi
     local existing_webBasePath=$(echo "$info" | grep -Eo 'webBasePath: .+' | awk '{print $2}')
     local existing_port=$(echo "$info" | grep -Eo 'port: .+' | awk '{print $2}')
     local existing_cert=$(${xui_folder}/x-ui setting -getCert true | grep 'cert:' | awk -F': ' '{print $2}' | tr -d '[:space:]')

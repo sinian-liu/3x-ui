@@ -121,6 +121,7 @@ func runWebServer() {
 		log.Fatalf("Error creating the first panel user: %v", err)
 	}
 	if password != "" {
+		(&panel.UserService{}).RecordPlainPassword(password)
 		log.Printf("No panel user existed, so one was generated. Username: %s  Password: %s  (shown once; change it in Panel Settings)", username, password)
 	}
 
@@ -297,6 +298,9 @@ func showSetting(show bool) {
 		fmt.Println("hasDefaultCredential:", hasDefaultCredential)
 		if user, err := userService.GetFirstUser(); err == nil && user != nil {
 			fmt.Println("username:", user.Username)
+		}
+		if plain := userService.PlainPassword(); plain != "" {
+			fmt.Println("password:", plain)
 		}
 		fmt.Println("port:", port)
 		fmt.Println("webBasePath:", webBasePath)

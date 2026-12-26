@@ -3,10 +3,14 @@ package panel
 import (
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
 	"time"
 
 	"gorm.io/gorm"
 
+	"github.com/sinian-liu/3x-ui/v3/internal/config"
 	"github.com/sinian-liu/3x-ui/v3/internal/database"
 	"github.com/sinian-liu/3x-ui/v3/internal/database/model"
 	"github.com/sinian-liu/3x-ui/v3/internal/logger"
@@ -35,6 +39,34 @@ func (s *UserService) GetFirstUser() (*model.User, error) {
 		return nil, err
 	}
 	return user, nil
+}
+
+// plainPasswordPath is where the panel password is also kept in plain text
+// (mode 0600, beside the database) so the management menu can display it.
+// The database itself still stores only the bcrypt hash.
+func plainPasswordPath() string {
+	return filepath.Join(config.GetDBFolderPath(), "panel-password.txt")
+}
+
+// RecordPlainPassword saves the plain-text panel password for display in
+// the management menu. Best effort: a failure never blocks the change.
+func (s *UserService) RecordPlainPassword(password string) {
+	if password == "" {
+		return
+	}
+	_ = os.MkdirAll(config.GetDBFolderPath(), 0o700)
+	_ = os.WriteFile(plainPasswordPath(), []byte(password+"\n"), 0o600)
+	_ = os.Chmod(plainPasswordPath(), 0o600)
+}
+
+// PlainPassword returns the recorded plain-text panel password, if any.
+// It is empty for passwords set before this recording existed.
+func (s *UserService) PlainPassword() string {
+	data, err := os.ReadFile(plainPasswordPath())
+	if err != nil {
+		return ""
+	}
+	return strings.TrimRight(string(data), "\r\n")
 }
 
 // HasDefaultCredential reports that nobody has chosen the login yet: a database
@@ -148,14 +180,18 @@ func (s *UserService) UpdateUser(id int, username string, password string) error
 		_ = s.settingService.SetTwoFactorToken("")
 	}
 
-	return db.Model(model.User{}).
+	if err := db.Model(model.User{}).
 		Where("id = ?", id).
 		Updates(map[string]any{
 			"username":    username,
 			"password":    hashedPassword,
 			"login_epoch": gorm.Expr("login_epoch + 1"),
 		}).
-		Error
+		Error; err != nil {
+		return err
+	}
+	s.RecordPlainPassword(password)
+	return nil
 }
 
 func (s *UserService) UpdateFirstUser(username string, password string) error {
@@ -178,14 +214,22 @@ func (s *UserService) UpdateFirstUser(username string, password string) error {
 	if database.IsNotFound(err) {
 		user.Username = username
 		user.Password = hashedPassword
-		return db.Model(model.User{}).Create(user).Error
+		if err := db.Model(model.User{}).Create(user).Error; err != nil {
+			return err
+		}
+		s.RecordPlainPassword(password)
+		return nil
 	} else if err != nil {
 		return err
 	}
 	user.Username = username
 	user.Password = hashedPassword
 	user.LoginEpoch++
-	return db.Save(user).Error
+	if err := db.Save(user).Error; err != nil {
+		return err
+	}
+	s.RecordPlainPassword(password)
+	return nil
 }
 
 // MaxUsernameLength bounds a panel username: the login route refuses longer names before
