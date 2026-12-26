@@ -61,7 +61,7 @@ export XUI_SSL_IPV6='2001:4860::1'
 for release in ubuntu alpine; do
     SSL_HOST=''
     prompt_and_setup_ssl 2053 / 198.51.100.8 > "$TEMP/failed" 2>&1 || fail "a failed IP certificate aborted the $release installer: the panel must still be installed over HTTP"
-    grep -q 'IP certificate setup failed' "$TEMP/failed" || fail 'failed issuance was not reported'
+    grep -q 'IP 证书设置失败' "$TEMP/failed" || fail 'failed issuance was not reported'
     [[ "$SSL_HOST" == 198.51.100.8 ]] || fail 'the installer lost its access host after a failed certificate'
 done
 printf 'PASS: a failed IP certificate is reported and the installer carries on on systemd/OpenRC\n'
