@@ -134,6 +134,12 @@ select_panel_port() {
         done
     fi
 
+    if [[ "$confirm" == n && "$NONINTERACTIVE" == 1 && "${fresh_default_profile:-0}" == 1 ]] && ! is_port_in_use 5321; then
+        echo "使用默认端口：5321" >&2
+        printf '%s\n' 5321
+        return 0
+    fi
+
     if [[ "$confirm" == n ]]; then
         for ((attempt = 0; attempt < 100; attempt++)); do
             if ! port=$(shuf -i 1024-62000 -n 1); then
@@ -962,7 +968,10 @@ prompt_and_setup_ssl() {
     echo -e "${green}4.${plain} 跳过 SSL（高级选项——仅适用于反向代理 / SSH 隧道之后）"
     echo -e "${blue}注意：${plain} 选项 1 和 2 需要开放 80 端口。选项 3 需要手动填写路径。"
     echo -e "${blue}注意：${plain} 选项 4 以明文 HTTP 提供面板——仅在 nginx/Caddy 之后或 SSH 隧道中才安全。"
-    if [[ "$NONINTERACTIVE" == "1" ]]; then
+    if [[ "${fresh_default_profile:-0}" == "1" ]]; then
+        # Onekey default profile: plain HTTP on 5321/a/, as its menu shows.
+        ssl_choice="4"
+    elif [[ "$NONINTERACTIVE" == "1" ]]; then
         case "${XUI_SSL_MODE:-none}" in
             domain) ssl_choice="1" ;;
             ip) ssl_choice="2" ;;
@@ -1161,6 +1170,15 @@ prompt_and_setup_ssl() {
 # Sets config_webBasePath, config_username and config_password in the caller.
 prompt_fresh_install_settings() {
     local input confirm
+    # Onekey-script compatibility: a noninteractive fresh install with no
+    # XUI_* overrides uses the fixed defaults the onekey menu displays
+    # (port 5321, path /a/, sinian/sinian, plain HTTP). Interactive
+    # installs still prompt (Enter = random), and any XUI_* env override
+    # disables this profile and is honored as given.
+    fresh_default_profile=0
+    if [[ "$NONINTERACTIVE" == "1" && -z "${XUI_WEB_BASE_PATH:-}" && -z "${XUI_USERNAME:-}" && -z "${XUI_PASSWORD:-}" && -z "${XUI_PANEL_PORT:-}" ]]; then
+        fresh_default_profile=1
+    fi
     echo ""
     echo -e "${green}═══════════════════════════════════════════${plain}"
     echo -e "${green}     面板路径与登录账密设置        ${plain}"
@@ -1170,6 +1188,8 @@ prompt_fresh_install_settings() {
     if [[ -n "${XUI_WEB_BASE_PATH:-}" ]]; then
         config_webBasePath="${XUI_WEB_BASE_PATH#/}"
         config_webBasePath="${config_webBasePath%/}"
+    elif [[ "${fresh_default_profile:-0}" == "1" ]]; then
+        config_webBasePath="a"
     elif [[ "$NONINTERACTIVE" == "1" ]]; then
         config_webBasePath="$(gen_random_string 18)"
     else
@@ -1192,6 +1212,8 @@ prompt_fresh_install_settings() {
 
     if [[ -n "${XUI_USERNAME:-}" ]]; then
         config_username="${XUI_USERNAME}"
+    elif [[ "${fresh_default_profile:-0}" == "1" ]]; then
+        config_username="sinian"
     elif [[ "$NONINTERACTIVE" == "1" ]]; then
         config_username="$(gen_random_string 10)"
     else
@@ -1209,6 +1231,8 @@ prompt_fresh_install_settings() {
 
     if [[ -n "${XUI_PASSWORD:-}" ]]; then
         config_password="${XUI_PASSWORD}"
+    elif [[ "${fresh_default_profile:-0}" == "1" ]]; then
+        config_password="sinian"
     elif [[ "$NONINTERACTIVE" == "1" ]]; then
         config_password="$(gen_random_string 10)"
     else

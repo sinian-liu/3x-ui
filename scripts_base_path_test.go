@@ -329,7 +329,7 @@ func TestPromptFreshInstallSettings(t *testing.T) {
 	if err != nil {
 		t.Skip("bash is required")
 	}
-	driver := "red= green= yellow= blue= plain=\nNONINTERACTIVE=0\n" +
+	driver := "red= green= yellow= blue= plain=\nNONINTERACTIVE=${NONINTERACTIVE:-0}\n" +
 		scriptFunction(t, "install.sh", "gen_random_string") +
 		scriptFunction(t, "install.sh", "prompt_fresh_install_settings") +
 		"config_webBasePath='' config_username='' config_password=''\n" +
