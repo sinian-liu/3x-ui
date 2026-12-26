@@ -187,7 +187,11 @@ func TestScriptConfigPreservesCustomBasePaths(t *testing.T) {
 						t.Fatalf("configure twice: %v\n%s", err, out)
 					}
 					actualPath := readScriptState(t, dir, "path")
-					initialize := path == "" || path == "/"
+					// Only a fresh install (default credentials, no path yet)
+					// generates a random path. An update or a reinstall over an
+					// existing panel must keep the administrator's webBasePath
+					// exactly as set, including the root path.
+					initialize := script == "install.sh" && defaults && (path == "" || path == "/")
 					if initialize {
 						if !regexp.MustCompile(`^/[A-Za-z0-9]{18}/$`).MatchString(actualPath) {
 							t.Errorf("initialized path = %q, want secure 18-character path", actualPath)
@@ -218,9 +222,6 @@ func TestScriptConfigPreservesCustomBasePaths(t *testing.T) {
 						}
 					}
 					wantRestarts := ""
-					if initialize && script == "update.sh" {
-						wantRestarts = "restart x-ui\n"
-					}
 					if actual := readScriptState(t, dir, "restarts"); actual != wantRestarts {
 						t.Errorf("path-related restarts = %q, want %q", actual, wantRestarts)
 					}
@@ -254,7 +255,7 @@ func TestScriptConfigRejectsUnreadableSettings(t *testing.T) {
 		for _, mode := range []string{"failure", "empty", "missing_field", "malformed", "duplicate", "diagnostic"} {
 			t.Run(script+"/"+mode, func(t *testing.T) {
 				dir, out, err := runScriptConfig(t, script, "/", true, mode, 1, false)
-				if err == nil || !strings.Contains(out, "Unable to read webBasePath") {
+				if err == nil || !strings.Contains(out, "无法读取 webBasePath") {
 					t.Errorf("settings read should stop with an actionable error; got %v\n%s", err, out)
 				}
 				for name, want := range map[string]string{"path": "/", "username": "admin", "password": "admin", "writes": "", "restarts": ""} {
@@ -271,7 +272,7 @@ func TestScriptConfigReadFailureKeepsServiceSetup(t *testing.T) {
 	for _, script := range []string{"install.sh", "update.sh"} {
 		t.Run(script, func(t *testing.T) {
 			dir, out, err := runScriptConfig(t, script, "/a/", true, "failure", 1, true)
-			if err != nil || !strings.Contains(out, "Unable to read webBasePath") {
+			if err != nil || !strings.Contains(out, "无法读取 webBasePath") {
 				t.Errorf("service setup should continue after the settings warning: %v\n%s", err, out)
 			}
 			wantLifecycle, wantServices := "fail2ban\nunit\n", "daemon-reload\nenable x-ui\nstart x-ui\n"

@@ -168,7 +168,6 @@ install_base() {
 }
 
 config_after_update() {
-    local panel_needs_restart=0
 
     echo -e "${yellow}x-ui settings:${plain}"
     ${xui_folder}/x-ui setting -show true
@@ -187,7 +186,7 @@ config_after_update() {
                 if (failed || credentials != 1 || ports != 1 || paths != 1 || (path != "" && path !~ /^\//)) exit 1
                 print path
             }'); then
-        echo -e "${red}Unable to read webBasePath; leaving existing settings unchanged.${plain}" >&2
+        echo -e "${red}无法读取 webBasePath；保持现有设置不变。${plain}" >&2
         return 1
     fi
     existing_webBasePath=${existing_webBasePath#/}
@@ -219,15 +218,9 @@ config_after_update() {
         server_ip="${server_ip:-<server-ip>}"
     fi
 
-    # Only an unset or default root path needs initialization.
-    if [[ -z "$existing_webBasePath" ]]; then
-        echo -e "${yellow}WebBasePath is missing or set to root. Generating a new one...${plain}"
-        local config_webBasePath=$(gen_random_string 18)
-        ${xui_folder}/x-ui setting -webBasePath "${config_webBasePath}"
-        existing_webBasePath="${config_webBasePath}"
-        panel_needs_restart=1
-        echo -e "${green}New WebBasePath: ${config_webBasePath}${plain}"
-    fi
+    # An update never changes the administrator's webBasePath. Whatever path
+    # was set before the update (custom path or root) stays exactly as-is;
+    # only a fresh install generates a random path.
 
     # An update only updates the panel: TLS stays exactly as configured. Set it up
     # explicitly from the x-ui menu (SSL Certificate Management).
@@ -247,10 +240,6 @@ config_after_update() {
         echo -e "${yellow}Run 'x-ui' and choose SSL Certificate Management to set one up.${plain}"
     fi
 
-    if [[ "$panel_needs_restart" -eq 1 ]]; then
-        echo -e "${yellow}Restarting panel to apply the new web base path...${plain}"
-        systemctl restart x-ui 2> /dev/null || rc-service x-ui restart 2> /dev/null
-    fi
 }
 
 # Delegate only to releases that can honor and persist the administrator's choice.

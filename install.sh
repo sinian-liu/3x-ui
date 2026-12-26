@@ -1422,10 +1422,10 @@ EOF
             write_install_result "${config_username}" "${config_password}" "${config_port}" \
                 "${config_webBasePath}" "${SSL_SCHEME}" "${SSL_HOST}" "${config_apiToken}" "${db_type_out}"
         else
-            local config_webBasePath=$(gen_random_string 18)
-            echo -e "${yellow}WebBasePath 缺失或为根路径，正在生成新的……${plain}"
-            ${xui_folder}/x-ui setting -webBasePath "${config_webBasePath}"
-            echo -e "${green}新的 Web 路径：${config_webBasePath}${plain}"
+            # Existing install: the administrator's webBasePath is fixed.
+            # Never regenerate it on reinstall/update, even when it is the
+            # root path; only a fresh install generates a random path.
+            echo -e "${green}保留现有 Web 路径：/${existing_webBasePath}${plain}"
 
             # If the panel is already installed but no certificate is configured, prompt for SSL now
             if [[ -z "${existing_cert}" ]]; then
@@ -1435,11 +1435,11 @@ EOF
                 echo -e "${green}═══════════════════════════════════════════${plain}"
                 echo -e "${yellow}Let's Encrypt 现在同时支持域名和 IP 地址！${plain}"
                 echo ""
-                prompt_and_setup_ssl "${existing_port}" "${config_webBasePath}" "${server_ip}"
-                echo -e "${green}访问地址：  ${SSL_SCHEME}://${SSL_HOST}:${existing_port}/${config_webBasePath}${plain}"
+                prompt_and_setup_ssl "${existing_port}" "${existing_webBasePath}" "${server_ip}"
+                echo -e "${green}访问地址：  ${SSL_SCHEME}://${SSL_HOST}:${existing_port}/${existing_webBasePath}${plain}"
             else
                 # If a cert already exists, just show the access URL
-                echo -e "${green}访问地址：https://${server_ip}:${existing_port}/${config_webBasePath}${plain}"
+                echo -e "${green}访问地址：https://${server_ip}:${existing_port}/${existing_webBasePath}${plain}"
             fi
         fi
     else
