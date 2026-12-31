@@ -569,8 +569,8 @@ assert_menu_success_state() {
     [[ -f "$cert_dir/fullchain.pem" && -f "$cert_dir/privkey.pem" ]] || fail "$label did not install certificate files"
     cmp "$TEMP/new.pem" "$cert_dir/fullchain.pem" || fail "$label changed installed certificate"
     cmp "$TEMP/new.key" "$cert_dir/privkey.pem" || fail "$label changed installed private key"
-    grep -Fq "Using port ${final_port} to issue certificate for IP: $ipv4" "$TEMP/menu-output" || fail "$label omitted final selected port"
-    grep -Fq "forward external port 80 to ${final_port} for validation" "$TEMP/menu-output" || fail "$label omitted final-port forwarding reminder"
+    grep -Fq "使用端口 ${final_port} 为以下 IP 签发证书：" "$TEMP/menu-output" || fail "$label omitted final selected port"
+    grep -Fq "请将外部 80 端口转发到 ${final_port} 以进行验证" "$TEMP/menu-output" || fail "$label omitted final-port forwarding reminder"
     grep -Fq 'https://[2001:4860::1]:2053/test/' "$TEMP/menu-output" || fail "$label lost IPv6 access URL"
     grep -q configured "$RELOAD_LOG.panel" || fail "$label did not configure panel certificate paths"
     grep -q restarted "$RELOAD_LOG.panel" || fail "$label did not restart panel after consent"
@@ -591,29 +591,29 @@ assert_menu_acme_port() {
 
 printf 'y\ny\n\n%s\ny\n' "$port" > "$TEMP/menu-input-80"
 run_menu_success 'default busy port 80' "$TEMP/menu-80" "$TEMP/menu-input-80" '80'
-grep -Fq 'Port 80 is currently in use.' "$TEMP/menu-output" || fail 'busy port 80 warning missing'
+grep -Fq 'Port 80 当前已被占用。' "$TEMP/menu-output" || fail 'busy port 80 warning missing'
 assert_menu_acme_port 'default busy port 80' "$port" '80'
 assert_menu_success_state 'default busy port 80' "$TEMP/menu-80" "$port"
 
 printf 'y\ny\n\n8081\n8082\n%s\ny\n' "$port" > "$TEMP/menu-input-multi"
 run_menu_success 'multiple busy alternatives' "$TEMP/menu-multi" "$TEMP/menu-input-multi" '80 8081 8082'
 for busy_port in 80 8081 8082; do
-    grep -Fq "Port ${busy_port} is currently in use." "$TEMP/menu-output" || fail "busy warning missing for $busy_port"
+    grep -Fq "Port ${busy_port} 当前已被占用。" "$TEMP/menu-output" || fail "busy warning missing for $busy_port"
 done
 assert_menu_acme_port 'multiple busy alternatives' "$port" '80 8081 8082'
 assert_menu_success_state 'multiple busy alternatives' "$TEMP/menu-multi" "$port"
 
 printf 'y\ny\n\n\n' > "$TEMP/menu-input-empty-alt"
 run_menu_abort 'empty alternative port' "$TEMP/menu-empty-alt" "$TEMP/menu-input-empty-alt" '80'
-grep -Fq 'Port 80 is busy; cannot proceed with issuance.' "$TEMP/menu-output" || fail 'empty alternative did not report busy abort'
+grep -Fq 'Port 80 已被占用；无法继续签发。' "$TEMP/menu-output" || fail 'empty alternative did not report busy abort'
 
 printf 'y\ny\n\n' > "$TEMP/menu-input-eof-alt"
 run_menu_abort 'EOF at alternative port' "$TEMP/menu-eof-alt" "$TEMP/menu-input-eof-alt" '80'
-grep -Fq 'Port 80 is busy; cannot proceed with issuance.' "$TEMP/menu-output" || fail 'EOF at alternative did not report busy abort'
+grep -Fq 'Port 80 已被占用；无法继续签发。' "$TEMP/menu-output" || fail 'EOF at alternative did not report busy abort'
 
 printf 'y\ny\n\nabc\n' > "$TEMP/menu-input-invalid-alt"
 run_menu_abort 'invalid alternative port' "$TEMP/menu-invalid-alt" "$TEMP/menu-input-invalid-alt" '80'
-grep -Fq 'Invalid port provided.' "$TEMP/menu-output" || fail 'invalid alternative did not report validation failure'
+grep -Fq '提供的端口无效。' "$TEMP/menu-output" || fail 'invalid alternative did not report validation failure'
 
 export MOCK_SS_BUSY_PORTS=""
 unset -f is_port_in_use
@@ -648,9 +648,9 @@ else
     installer_busy_status=$?
 fi
 [[ "$installer_busy_status" != 0 ]] || { cat "$TEMP/installer-busy-output"; fail 'noninteractive busy installer issuance unexpectedly succeeded'; }
-grep -Fq "Port $installer_busy is in use." "$TEMP/installer-busy-output" || fail 'installer busy warning missing'
-grep -Fq 'cannot proceed in non-interactive mode' "$TEMP/installer-busy-output" || fail 'installer noninteractive refusal missing'
-! grep -Fq 'Enter another port' "$TEMP/installer-busy-output" || fail 'noninteractive installer prompted for a port'
+grep -Fq "Port $installer_busy 已被占用。" "$TEMP/installer-busy-output" || fail 'installer busy warning missing'
+grep -Fq '非交互模式下无法继续' "$TEMP/installer-busy-output" || fail 'installer noninteractive refusal missing'
+! grep -Fq '请输入 acme.sh 独立监听的其他端口' "$TEMP/installer-busy-output" || fail 'noninteractive installer prompted for a port'
 if grep -Fq 'arg=--issue' "$ACME_LOG"; then fail 'noninteractive busy installer contacted ACME'; fi
 [[ "$(cat "$CRON_FILE")" == '13 0 * * * /unrelated-cron' ]] || fail 'noninteractive busy installer changed renewal registration'
 [[ ! -s "$RELOAD_LOG" && ! -s "$RELOAD_LOG.panel" ]] || fail 'noninteractive busy installer changed panel or service state'
@@ -672,8 +672,8 @@ if ! prompt_and_setup_ssl 2053 /test 198.51.100.8 </dev/null > "$TEMP/prompt-bus
     cat "$TEMP/prompt-busy-output"; fail 'failed occupied-port IP certificate aborted installer recovery path'
 fi
 [[ "$SSL_HOST" == 198.51.100.8 ]] || fail 'failed occupied-port certificate lost installer access host'
-grep -Fq 'IP certificate setup failed' "$TEMP/prompt-busy-output" || fail 'failed occupied-port certificate was not reported'
-! grep -Fq 'Enter another port' "$TEMP/prompt-busy-output" || fail 'noninteractive prompt_and_setup_ssl prompted for a port'
+grep -Fq 'IP 证书设置失败' "$TEMP/prompt-busy-output" || fail 'failed occupied-port certificate was not reported'
+! grep -Fq '请输入 acme.sh 独立监听的其他端口' "$TEMP/prompt-busy-output" || fail 'noninteractive prompt_and_setup_ssl prompted for a port'
 if grep -Fq 'arg=--issue' "$ACME_LOG"; then fail 'prompt_and_setup_ssl busy port contacted ACME'; fi
 [[ "$(cat "$CRON_FILE")" == '13 0 * * * /unrelated-cron' ]] || fail 'prompt_and_setup_ssl busy port changed renewal registration'
 [[ ! -s "$RELOAD_LOG.panel" ]] || fail 'prompt_and_setup_ssl busy port modified panel certificate paths'
