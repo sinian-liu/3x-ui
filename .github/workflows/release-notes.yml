@@ -1,0 +1,43 @@
+name: Sync release notes
+
+# Keeps the GitHub release description in sync with RELEASE_NOTES.md
+# (Chinese notes for the current version). The release workflow already
+# sets the body when a tag is pushed; this workflow covers edits made
+# after the release exists, and is a no-op before it does.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to update (default: v<internal/config/version>)"
+        required: false
+        type: string
+  push:
+    branches:
+      - main
+    paths:
+      - "RELEASE_NOTES.md"
+      - ".github/workflows/release-notes.yml"
+
+jobs:
+  sync-notes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Update release description from RELEASE_NOTES.md
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -e
+          tag="${INPUT_TAG:-v$(tr -d '[:space:]' < internal/config/version)}"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --notes-file RELEASE_NOTES.md
+            echo "Release $tag description updated from RELEASE_NOTES.md"
+          else
+            echo "Release $tag does not exist yet; the release workflow will set the notes when the tag is pushed."
+          fi

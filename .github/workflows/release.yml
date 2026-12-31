@@ -187,6 +187,19 @@ jobs:
             ./x-ui-linux-${{ matrix.platform }}.tar.gz
             ./x-ui-linux-${{ matrix.platform }}.tar.gz.sha256
 
+      # Chinese release notes live in RELEASE_NOTES.md at the repo root;
+      # update that file in the same commit as a version bump so every
+      # release page explains what changed.
+      - name: Read release notes
+        id: release_notes
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+        run: |
+          {
+            echo 'body<<RELEASE_NOTES_EOF'
+            cat RELEASE_NOTES.md
+            echo 'RELEASE_NOTES_EOF'
+          } >> "$GITHUB_OUTPUT"
+
       - name: Upload files to GH release
         uses: svenstaro/upload-release-action@v2
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
@@ -197,6 +210,7 @@ jobs:
           file_glob: true
           overwrite: true
           prerelease: false
+          body: ${{ steps.release_notes.outputs.body }}
 
   # =================================
   #  Windows Build
@@ -324,6 +338,15 @@ jobs:
             ./x-ui-windows-amd64.zip
             ./x-ui-windows-amd64.zip.sha256
 
+      - name: Read release notes
+        id: release_notes
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        run: |
+          "body<<RELEASE_NOTES_EOF" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Get-Content -Raw RELEASE_NOTES.md | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "RELEASE_NOTES_EOF" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
       - name: Upload files to GH release
         uses: svenstaro/upload-release-action@v2
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
@@ -334,6 +357,7 @@ jobs:
           file_glob: true
           overwrite: true
           prerelease: false
+          body: ${{ steps.release_notes.outputs.body }}
 
   # =================================
   #  Rolling dev channel (per-commit)
