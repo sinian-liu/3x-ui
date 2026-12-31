@@ -300,10 +300,12 @@ ip_ssl_enable_openrc_cron() {
 
 # The public paths always resolve through one generation pointer after migration.
 ip_ssl_link() {
-    local state="$1" target="$2" link="$3"
-    rm -f -- "$state/pending/link" &&
-        ln -s -- "$target" "$state/pending/link" &&
-        mv -Tf -- "$state/pending/link" "$link"
+    # Stage beside current so uutils mv sees both relative links as directories.
+    local staged="$1/pending-link" target="$2" link="$3"
+    [[ ! -d "$link" || -L "$link" ]] || return 1
+    rm -f -- "$staged" &&
+        ln -s -- "$target" "$staged" &&
+        mv -Tf -- "$staged" "$link"
 }
 
 ip_ssl_lock() {
@@ -462,7 +464,7 @@ ip_ssl_recover() {
         return 1
     fi
     # Remove the journal from the recovery path before deleting any of its files.
-    if ! rm -f -- "$state/staging/fullchain.pem" "$state/staging/privkey.pem" ||
+    if ! rm -f -- "$state/pending-link" "$state/staging/fullchain.pem" "$state/staging/privkey.pem" ||
         ! mv -T -- "$pending" "$state/pending-cleanup"; then
         printf 'Could not detach the IP certificate journal at %s\n' "$pending" >&2
         return 1
@@ -691,6 +693,12 @@ ip_ssl_write_runner() {
     fi
     rm -f -- "$temp" || printf '无法移除未完成的续期辅助文件 %s\n' "$temp" >&2
     return 1
+}
+
+# The renewal job runs the helpers it was written with, so an update has to rewrite it.
+ip_ssl_refresh_runner() {
+    local state="$1/.xui-ip-ssl"
+    [[ ! -f "$state/renew-v1" ]] || ip_ssl_write_runner "$state"
 }
 
 ip_ssl_issue_and_install() (
@@ -2423,7 +2431,7 @@ resolve_latest_tag() {
         echo "$tag"
         return 0
     fi
-    curl -Ls --retry 5 --retry-delay 3 --connect-timeout 15 --max-time 60 "https://api.github.com/repos/sinian-liu/3x-ui/releases/latest" | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/'
+    curl -Ls --retry 5 --retry-delay 3 --connect-timeout 15 --max-time 60 "https://api.github.com/repos/sinian-liu/3x-ui/releases/latest" | sed -nE 's/.*"tag_name"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/p'
 }
 
 # Legacy pinned releases may genuinely lack a checksum. Bound the numeric
@@ -2582,7 +2590,7 @@ install_x-ui() {
         done
     fi
     if [[ -n "$local_tarball" && -s "$local_tarball" ]]; then
-        tag_version="${1:-v3.13.0}"
+        tag_version="${1:-v3.13.5}"
         echo -e "${green}检测到本地发布包：${local_tarball}，将使用它安装（不从 GitHub 下载）${plain}"
         cp -f "$local_tarball" "${archive}"
         if [[ -s "${local_tarball}.sha256" ]]; then
@@ -2597,6 +2605,10 @@ install_x-ui() {
         tag_version=$(resolve_latest_tag)
         if [[ -z "$tag_version" ]]; then
             echo -e "${red}获取 x-ui 版本失败，可能是 GitHub API 限制，请稍后再试${plain}"
+            exit 1
+        fi
+        if [[ ! "$tag_version" =~ ^v?[0-9]{1,6}\.[0-9]{1,6}(\.[0-9]{1,6})?([.-][0-9A-Za-z.-]+)?$ ]]; then
+            echo -e "${red}GitHub API 返回了意外的 x-ui 版本：${tag_version}${plain}"
             exit 1
         fi
         echo -e "已获取 x-ui 最新版本：${tag_version}，开始安装……"
@@ -2873,6 +2885,8 @@ install_x-ui() {
         exit 1
     fi
     setup_fail2ban "$fail2ban_mode"
+    ip_ssl_refresh_runner /root/cert/ip ||
+        echo -e "${yellow}IP 证书续期任务刷新失败，请从 SSL 菜单重新签发证书。${plain}"
 
     # Etckeeper compatibility
     if [ -d "/etc/.git" ]; then
